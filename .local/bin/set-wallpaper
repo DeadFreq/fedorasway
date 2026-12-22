@@ -1,0 +1,54 @@
+#!/usr/bin/env bash
+# set-wallpaper: Sets a wallpaper, extracts colors with pywal, and synchronizes
+# the entire system theme across Sway, Waybar, Alacritty, Fuzzel, and terminals.
+
+set -euo pipefail
+
+WALLPAPERS_DIR="$HOME/Pictures/Wallpapers"
+mkdir -p "$WALLPAPERS_DIR"
+
+IMAGE="${1:-}"
+
+# If no wallpaper argument was provided, open a Fuzzel selector menu
+if [ -z "$IMAGE" ]; then
+    if [ ! -d "$WALLPAPERS_DIR" ] || [ -z "$(ls -A "$WALLPAPERS_DIR" 2>/dev/null)" ]; then
+        notify-send -u critical "Wallpaper" "No wallpapers found in $WALLPAPERS_DIR"
+        exit 1
+    fi
+
+    SELECTED=$(find "$WALLPAPERS_DIR" -maxdepth 1 -type f \( -iname "*.jpg" -o -iname "*.png" -o -iname "*.jpeg" -o -iname "*.webp" \) -printf "%f\n" | sort | fuzzel --dmenu -p "🖼 Select Wallpaper: ")
+    
+    if [ -z "$SELECTED" ]; then
+        exit 0
+    fi
+    IMAGE="$WALLPAPERS_DIR/$SELECTED"
+fi
+
+# Expand path
+IMAGE="$(realpath "$IMAGE" 2>/dev/null)"
+
+if [ ! -f "$IMAGE" ]; then
+    echo "Error: Image '$IMAGE' not found."
+    notify-send -u critical "Wallpaper Error" "File '$IMAGE' does not exist."
+    exit 1
+fi
+
+echo "==> Extracting colors with pywal from: $IMAGE"
+wal -i "$IMAGE" -n -q
+
+echo "==> Updating desktop wallpaper and companion themes..."
+if [ -x "$HOME/.config/wal/wal-set" ]; then
+    "$HOME/.config/wal/wal-set"
+fi
+
+echo "==> Reloading Waybar style..."
+pkill -SIGUSR2 waybar 2>/dev/null || true
+
+echo "==> Reloading Sway configuration..."
+if command -v swaymsg >/dev/null 2>&1; then
+    swaymsg reload >/dev/null 2>&1 || true
+fi
+
+WALL_NAME="$(basename "$IMAGE")"
+notify-send -i "$IMAGE" "Pywal Theme Applied" "Extracted colors from: $WALL_NAME" 2>/dev/null || true
+echo "==> Done! Theme updated across Sway, Waybar, Alacritty, Fuzzel, and wlogout."

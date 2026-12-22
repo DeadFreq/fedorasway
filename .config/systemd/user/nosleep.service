@@ -1,0 +1,11 @@
+[Unit]
+Description=Prevent Screen Sleep, Idle, and Suspend
+After=default.target
+
+[Service]
+Type=simple
+ExecStart=/usr/bin/systemd-inhibit --what=idle:sleep:handle-lid-switch --who="User Session" --why="Prevent screen off and suspend" /usr/bin/sleep infinity
+Restart=always
+
+[Install]
+WantedBy=default.target

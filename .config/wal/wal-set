@@ -1,0 +1,71 @@
+#!/usr/bin/env bash
+# wal-set: Sets desktop wallpaper and synchronizes companion themes (Fuzzel, wlogout).
+# Designed to be rock-solid, fully non-blocking, and immune to black screens.
+
+WALLPAPER=""
+
+# 1. Check pywal cached wallpaper
+if [ -f "$HOME/.cache/wal/wal" ]; then
+    CACHED_IMG="$(< "$HOME/.cache/wal/wal")"
+    if [ -f "$CACHED_IMG" ]; then
+        WALLPAPER="$CACHED_IMG"
+    fi
+fi
+
+# 2. Fallback to known wallpaper images if cache is missing or points to a deleted file
+if [ -z "$WALLPAPER" ]; then
+    for candidate in \
+        "$HOME/Pictures/Wallpapers/589392-artwork-death-LOcchio-Occidentale-Nicola-Samori.jpg" \
+        "$HOME/Pictures/Wallpapers"/* \
+        "/usr/share/backgrounds/sway/Sway_Wallpaper_Blue_1920x1080.png"
+    do
+        if [ -f "$candidate" ]; then
+            WALLPAPER="$candidate"
+            # Asynchronously seed pywal colors if cache was empty
+            if command -v wal >/dev/null 2>&1 && [ ! -f "$HOME/.cache/wal/wal" ]; then
+                wal -i "$WALLPAPER" -n -q &
+            fi
+            break
+        fi
+    done
+fi
+
+# 3. Spawn swaybg (always guarantee a valid, non-black desktop)
+OLD_SWAYBG_PIDS=$(pgrep -x swaybg || true)
+
+if [ -n "$WALLPAPER" ]; then
+    swaybg -i "$WALLPAPER" -m fill &
+    NEW_SWAYBG_PID=$!
+else
+    # Solid background fallback if absolutely no image exists
+    swaybg -c "#282828" &
+    NEW_SWAYBG_PID=$!
+fi
+
+# Clean up older swaybg instances after a brief delay to prevent visual flicker
+if [ -n "$OLD_SWAYBG_PIDS" ]; then
+    (
+        sleep 0.2
+        for pid in $OLD_SWAYBG_PIDS; do
+            if [ "$pid" != "$NEW_SWAYBG_PID" ]; then
+                kill "$pid" 2>/dev/null || true
+            fi
+        done
+    ) &
+fi
+
+# 4. Synchronize companion themes asynchronously in the background (zero blocking)
+(
+    # Fuzzel launcher theme
+    if [ -x "$HOME/.config/wal/wal-fuzzel.sh" ]; then
+        "$HOME/.config/wal/wal-fuzzel.sh"
+    elif [ -f "$HOME/.cache/wal/fuzzel.ini" ]; then
+        mkdir -p "$HOME/.config/fuzzel"
+        cp -f "$HOME/.cache/wal/fuzzel.ini" "$HOME/.config/fuzzel/fuzzel.ini"
+    fi
+
+    # wlogout theme and icons
+    if [ -x "$HOME/.config/wal/wal-wlogout.sh" ]; then
+        "$HOME/.config/wal/wal-wlogout.sh"
+    fi
+) >/dev/null 2>&1 &
