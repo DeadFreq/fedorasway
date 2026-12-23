@@ -16,55 +16,26 @@ Make sure the following packages and tools used by these configurations and scri
 
 ## Installation
 
-1. Clone the repository:
-
 ```bash
-git clone https://github.com/DeadFreq/fedorasway.git && cd fedorasway
+git clone https://github.com/DeadFreq/fedorasway.git && \
+cd fedorasway && \
+mkdir -p ~/.config && cp -r ~/.config ~/.config.bak-$(date +%Y%m%d-%H%M%S) && \
+mkdir -p ~/.local/bin ~/Pictures/Wallpapers && \
+cp -r .config/. ~/.config/ && \
+cp .local/bin/set-wallpaper ~/.local/bin/ && \
+chmod +x ~/.local/bin/set-wallpaper ~/.config/wal/wal-set ~/.config/wal/wal-fuzzel.sh ~/.config/wal/wal-wlogout.sh ~/.config/wal/wal-wlogout.py ~/.config/waybar/scripts/layout.py && \
+cp wallpapers/589392-artwork-death-LOcchio-Occidentale-Nicola-Samori.jpg ~/Pictures/Wallpapers/ && \
+sed -i "s|/home/user|$HOME|g" ~/.config/alacritty/alacritty.toml ~/.config/fish/config.fish ~/.config/wlogout/style.css && \
+~/.local/bin/set-wallpaper ~/Pictures/Wallpapers/589392-artwork-death-LOcchio-Occidentale-Nicola-Samori.jpg
 ```
 
-2. *(Optional)* Back up your existing `~/.config` directory before replacing any files:
+This backs up `~/.config`, installs the configs, scripts, and wallpaper, updates `/home/user` references to `$HOME`, and applies the wallpaper and pywal colors. Run the final `set-wallpaper` step inside an active Sway session (or reload Sway afterwards with `Mod+Shift+c`).
 
-```bash
-cp -r ~/.config ~/.config.bak
-```
-
-3. Copy the configuration files into `~/.config/`:
-
-```bash
-mkdir -p ~/.config && cp -r .config/* ~/.config/
-```
-
-4. Copy the wallpaper script to `~/.local/bin/` and make sure all scripts are executable:
-
-```bash
-mkdir -p ~/.local/bin && cp .local/bin/set-wallpaper ~/.local/bin/ && chmod +x ~/.local/bin/set-wallpaper ~/.config/wal/wal-set ~/.config/wal/wal-fuzzel.sh ~/.config/wal/wal-wlogout.sh ~/.config/wal/wal-wlogout.py ~/.config/waybar/scripts/layout.py
-```
-
-5. Copy the wallpaper into `~/Pictures/Wallpapers/`:
-
-```bash
-mkdir -p ~/Pictures/Wallpapers && cp wallpapers/589392-artwork-death-LOcchio-Occidentale-Nicola-Samori.jpg ~/Pictures/Wallpapers/
-```
-
-6. Reload the systemd user daemon and enable `nosleep.service` (prevents screen sleep, idle, and suspend):
+### Optional: Disable sleep / idle
 
 ```bash
 systemctl --user daemon-reload && systemctl --user enable --now nosleep.service
 ```
-
-7. If your Linux username is not `user`, replace `/home/user` with your own home directory in the config files that reference it (`.config/alacritty/alacritty.toml`, `.config/fish/config.fish`, and `.config/wlogout/style.css`):
-
-```bash
-sed -i "s|/home/user|$HOME|g" ~/.config/alacritty/alacritty.toml ~/.config/fish/config.fish ~/.config/wlogout/style.css
-```
-
-8. Apply the wallpaper, generate the pywal color scheme across Sway, Waybar, Alacritty, Fuzzel, and wlogout, and reload Sway:
-
-```bash
-~/.local/bin/set-wallpaper ~/Pictures/Wallpapers/589392-artwork-death-LOcchio-Occidentale-Nicola-Samori.jpg
-```
-
-*(If needed, you can also reload Sway manually with `swaymsg reload` or `Mod+Shift+c`.)*
 
 # Alacritty syncing with pywal
 
